@@ -4,7 +4,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import {TransactionModal} from './TransactionModal'
 import { useTheme } from 'next-themes'
-import { Moon, Sun, LayoutDashboard, List, Target, RefreshCw } from 'lucide-react'
+import { Moon, Sun, LayoutDashboard, List, Target, RefreshCw, WalletCards, Tags } from 'lucide-react'
 import { motion, AnimatePresence } from 'motion/react'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -26,6 +26,8 @@ export default function Layout({ children, onRefresh }: { children: React.ReactN
     { name: '流水明细', path: '/transactions', icon: List },
     { name: '预算管理', path: '/budgets', icon: Target },
     { name: '周期记账', path: '/recurring', icon: RefreshCw },
+    { name: '资产账户', path: '/accounts', icon: WalletCards },
+    { name: '分类管理', path: '/categories', icon: Tags },
   ]
 
   return (
