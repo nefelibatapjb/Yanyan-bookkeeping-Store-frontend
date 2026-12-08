@@ -1,0 +1,98 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* 修复点：在 Tailwind v4 中，必须在这里把 CSS 变量映射为工具类 */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --radius: 1rem; /* 加大圆角，更可爱 */
+  
+  /* 白天模式：马卡龙奶油白 + 丁香紫 */
+  --background: oklch(0.99 0.01 340); /* 极淡的粉白 */
+  --foreground: oklch(0.3 0.02 340);
+  --card: oklch(1 0 0 / 80%); /* 半透明卡片 */
+  --card-foreground: oklch(0.3 0.02 340);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.3 0.02 340);
+  --primary: oklch(0.7 0.15 320); /* 丁香紫 */
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.95 0.02 340);
+  --secondary-foreground: oklch(0.4 0.02 340);
+  --muted: oklch(0.96 0.01 340);
+  --muted-foreground: oklch(0.5 0.02 340);
+  --accent: oklch(0.9 0.05 340);
+  --accent-foreground: oklch(0.3 0.02 340);
+  --destructive: oklch(0.6 0.18 30);
+  --destructive-foreground: oklch(1 0 0);
+  --border: oklch(0.9 0.02 340);
+  --input: oklch(0.9 0.02 340);
+  --ring: oklch(0.7 0.15 320);
+}
+
+.dark {
+  /* 暗黑模式：深空灰 + 荧光紫 */
+  --background: oklch(0.2 0.02 340); /* 深紫灰 */
+  --foreground: oklch(0.9 0.01 340);
+  --card: oklch(0.25 0.02 340 / 70%);
+  --card-foreground: oklch(0.9 0.01 340);
+  --popover: oklch(0.2 0.02 340);
+  --popover-foreground: oklch(0.9 0.01 340);
+  --primary: oklch(0.75 0.15 320);
+  --primary-foreground: oklch(0.2 0.02 340);
+  --secondary: oklch(0.3 0.02 340);
+  --secondary-foreground: oklch(0.9 0.01 340);
+  --muted: oklch(0.3 0.02 340);
+  --muted-foreground: oklch(0.7 0.01 340);
+  --accent: oklch(0.3 0.02 340);
+  --accent-foreground: oklch(0.9 0.01 340);
+  --destructive: oklch(0.6 0.18 30);
+  --destructive-foreground: oklch(1 0 0);
+  --border: oklch(0.3 0.02 340);
+  --input: oklch(0.3 0.02 340);
+  --ring: oklch(0.75 0.15 320);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground transition-colors duration-500;
+    /* 添加一些极光背景斑驳效果 */
+    background-image: 
+      radial-gradient(at 0% 0%, oklch(0.9 0.1 340 / 30%) 0px, transparent 50%),
+      radial-gradient(at 100% 0%, oklch(0.9 0.1 280 / 30%) 0px, transparent 50%);
+    background-attachment: fixed;
+  }
+}
+
+/* 毛玻璃卡片工具类 */
+.glass-card {
+  @apply bg-card backdrop-blur-md border border-white/20 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgba(255,255,255,0.02)];
+}
