@@ -27,6 +27,7 @@ import {
   FolderOpenIcon,
   DownloadIcon,
   EditIcon,
+  Loader2,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { toast } from "@/lib/toast";
@@ -52,6 +53,8 @@ export default function Transactions() {
   const [loading, setLoading] = useState(true);
   // 在组件里加上编辑弹窗的状态
   const [editTx, setEditTx] = useState<any>(null);
+
+  const [submitting, setSubmitting] = useState(false);
 
   const [tags, setTags] = useState<any[]>([]);
   const [selectedTag, setSelectedTag] = useState<string>("all");
@@ -98,12 +101,15 @@ export default function Transactions() {
   }, [page, fromDate, toDate, selectedTag]);
 
   const handleDelete = async (id: number) => {
+    setSubmitting(true);
     try {
       await apiFetch(`/transactions/${id}`, { method: "DELETE" });
       toast.success(`删除成功`);
       loadData();
     } catch (err: any) {
       toast.error(err.message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -116,6 +122,8 @@ export default function Transactions() {
       toast.warning("金额必须大于 0");
       return;
     }
+
+    setSubmitting(true);
     try {
       // 构造符合后端 service.CreateTransactionReq 的 payload
       const payload = {
@@ -140,6 +148,8 @@ export default function Transactions() {
       loadData();
     } catch (err: any) {
       toast.error(err.message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -149,6 +159,7 @@ export default function Transactions() {
       import.meta.env.VITE_API_BASE_URL || "http://localhost:8081/api/v1";
 
     // 因为要下载文件，不能用 apiFetch（它会去解析 JSON），直接用原生 fetch 或 a 标签跳转
+    setSubmitting(true);
     fetch(`${baseUrl}/transactions/export?from=${fromDate}&to=${toDate}`, {
       headers: {
         Authorization: `Bearer ${token}`,
@@ -169,7 +180,8 @@ export default function Transactions() {
         a.remove();
         toast.success("导出成功");
         window.URL.revokeObjectURL(url);
-      });
+      })
+      .finally(() => setSubmitting(false));
   };
 
   const totalPages = Math.ceil(total / pageSize);
@@ -230,9 +242,15 @@ export default function Transactions() {
             <Button
               variant="outline"
               className="rounded-full bg-background/50 backdrop-blur"
+              disabled={submitting}
               onClick={handleExport}
             >
-              <DownloadIcon className="h-4 w-4 mr-2" /> 导出
+              {submitting ? (
+                <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+              ) : (
+                <DownloadIcon className="h-4 w-4 mr-2" />
+              )}
+              {submitting ? "处理中" : " 导出"}
             </Button>
           </div>
         </div>
@@ -354,9 +372,17 @@ export default function Transactions() {
                             </AlertDialogCancel>
                             <AlertDialogAction
                               onClick={() => handleDelete(tx.id)}
+                              disabled={submitting}
                               className="rounded-xl bg-rose-500 hover:bg-rose-600 text-white"
                             >
-                              确认删除
+                              {submitting ? (
+                                <>
+                                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />{" "}
+                                  删除中...
+                                </>
+                              ) : (
+                                "确认删除"
+                              )}
                             </AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
@@ -396,7 +422,13 @@ export default function Transactions() {
         </div>
 
         {editTx && (
-          <Dialog open={!!editTx} onOpenChange={(v) => !v && setEditTx(null)}>
+          <Dialog
+            open={!!editTx}
+            onOpenChange={(v) => {
+              if (submitting) return;
+              !v && setEditTx(null);
+            }}
+          >
             <DialogContent className="rounded-3xl glass-card border-none sm:max-w-[400px]">
               <DialogHeader>
                 <DialogTitle>修改流水</DialogTitle>
@@ -447,8 +479,19 @@ export default function Transactions() {
                     }}
                   />
                 </div>
-                <Button type="submit" className="w-full rounded-xl">
-                  保存修改
+                <Button
+                  type="submit"
+                  className="w-full rounded-xl"
+                  disabled={submitting}
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />{" "}
+                      保存中...
+                    </>
+                  ) : (
+                    "保存修改"
+                  )}
                 </Button>
               </form>
             </DialogContent>

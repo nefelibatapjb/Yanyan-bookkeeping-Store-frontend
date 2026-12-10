@@ -35,6 +35,7 @@ import { cn } from "cn";
 import {
   Banknote,
   CreditCard,
+  Loader2,
   PlusIcon,
   Trash2Icon,
   WalletIcon,
@@ -71,6 +72,8 @@ export default function Accounts() {
   const [type, setType] = useState("cash");
   const [balance, setBalance] = useState("");
 
+  const [submitting, setSubmitting] = useState(false);
+
   const hasManagePerm = permissions.includes("account:manage");
 
   const loadData = () => {
@@ -87,6 +90,7 @@ export default function Accounts() {
 
   const handleCreate = async (e: React.SubmitEvent) => {
     e.preventDefault();
+    setSubmitting(true);
     try {
       await apiFetch("/accounts", {
         method: "POST",
@@ -103,16 +107,21 @@ export default function Accounts() {
       loadData();
     } catch (err: any) {
       toast.error(err.message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleDelete = async (id: string) => {
+    setSubmitting(true);
     try {
       await apiFetch(`/accounts/${id}`, { method: "DELETE" });
       toast.success("账户删除成功");
       loadData();
     } catch (err: any) {
       toast.error(err.message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -124,7 +133,13 @@ export default function Accounts() {
           <h2 className="text-3xl font-extrabold tracking-tight">资产账户</h2>
 
           {hasManagePerm && (
-            <Dialog open={open} onOpenChange={setOpen}>
+            <Dialog
+              open={open}
+              onOpenChange={(val) => {
+                if (submitting) return;
+                setOpen(val);
+              }}
+            >
               <DialogTrigger
                 className={cn(
                   buttonVariants(),
@@ -180,8 +195,19 @@ export default function Accounts() {
                       className="rounded-xl bg-background/50"
                     />
                   </div>
-                  <Button type="submit" className="w-full rounded-xl mt-4">
-                    保存
+                  <Button
+                    type="submit"
+                    className="w-full rounded-xl mt-4"
+                    disabled={submitting}
+                  >
+                    {submitting ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />{" "}
+                        保存中...
+                      </>
+                    ) : (
+                      "保存"
+                    )}
                   </Button>
                 </form>
               </DialogContent>
@@ -240,9 +266,17 @@ export default function Accounts() {
                                 </AlertDialogCancel>
                                 <AlertDialogAction
                                   onClick={() => handleDelete(acc.id)}
+                                  disabled={submitting}
                                   className="rounded-xl bg-rose-500 hover:bg-rose-600 text-white"
                                 >
-                                  确认删除
+                                  {submitting ? (
+                                    <>
+                                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />{" "}
+                                      删除中...
+                                    </>
+                                  ) : (
+                                    "确认删除"
+                                  )}
                                 </AlertDialogAction>
                               </AlertDialogFooter>
                             </AlertDialogContent>
@@ -251,7 +285,9 @@ export default function Accounts() {
                       </div>
                     </CardHeader>
                     <CardContent>
-                      <div className="text-2xl font-bold mt-2">¥ {formatMoney(acc.balance)}</div>
+                      <div className="text-2xl font-bold mt-2">
+                        ¥ {formatMoney(acc.balance)}
+                      </div>
                     </CardContent>
                   </Card>
                 </motion.div>

@@ -1,6 +1,6 @@
 import { apiFetch } from "@/lib/api";
 import { useEffect, useState } from "react";
-import { PlusCircleIcon, X } from "lucide-react";
+import { Loader2, PlusCircleIcon, X } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -133,8 +133,10 @@ export const TransactionModal = ({ onSuccess }: Props) => {
     <Dialog
       open={open}
       onOpenChange={(val) => {
+        if (loading) return; // 1. 拦截外部点击导致的关闭
         setOpen(val);
         if (!val) {
+          // 重置表单
           setAmount("");
           setNote("");
           setSelectedTags([]);
@@ -324,7 +326,14 @@ export const TransactionModal = ({ onSuccess }: Props) => {
             className="w-full rounded-xl mt-4 shadow-lg shadow-primary/20"
             disabled={loading}
           >
-            {loading ? "保存中..." : "保存"}
+            {loading ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                保存中...
+              </>
+            ) : (
+              "保存"
+            )}
           </Button>
         </form>
       </DialogContent>

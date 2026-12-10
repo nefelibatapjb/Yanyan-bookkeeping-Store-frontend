@@ -27,10 +27,16 @@ import {
   TrendingDownIcon,
   SparklesIcon,
   InboxIcon,
+  Loader2,
 } from "lucide-react";
 import { motion, type Variants } from "motion/react";
 import { toast } from "@/lib/toast";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -74,6 +80,7 @@ export default function Dashboard() {
   // 在组件内部加上状态：
   const [adjustAcc, setAdjustAcc] = useState<any>(null);
   const [targetBalance, setTargetBalance] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const loadData = () => {
     setLoading(true);
@@ -456,7 +463,10 @@ export default function Dashboard() {
       {adjustAcc && (
         <Dialog
           open={!!adjustAcc}
-          onOpenChange={(v) => !v && setAdjustAcc(null)}
+          onOpenChange={(v) => {
+            if (submitting) return;
+            !v && setAdjustAcc(null);
+          }}
         >
           <DialogContent className="rounded-3xl glass-card border-none sm:max-w-[400px]">
             <DialogHeader>
@@ -465,6 +475,7 @@ export default function Dashboard() {
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
+                setSubmitting(true);
                 try {
                   await apiFetch(`/accounts/${adjustAcc.id}/balance`, {
                     method: "PUT",
@@ -477,6 +488,8 @@ export default function Dashboard() {
                   loadData(); // 刷新数据
                 } catch (err: any) {
                   toast.error(err.message);
+                } finally {
+                  setSubmitting(false);
                 }
               }}
               className="space-y-4 pt-4"
@@ -497,8 +510,18 @@ export default function Dashboard() {
                   className="rounded-xl bg-background/50"
                 />
               </div>
-              <Button type="submit" className="w-full rounded-xl">
-                确认校准
+              <Button
+                type="submit"
+                className="w-full rounded-xl"
+                disabled={submitting}
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> 校准中...
+                  </>
+                ) : (
+                  "确认校准"
+                )}
               </Button>
             </form>
           </DialogContent>

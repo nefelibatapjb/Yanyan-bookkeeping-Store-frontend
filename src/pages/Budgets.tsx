@@ -36,10 +36,11 @@ import {
   TargetIcon,
   AlertCircleIcon,
   CalendarDays,
+  Loader2,
 } from "lucide-react";
 import { motion, type Variants } from "motion/react";
 import { cn } from "@/lib/utils";
-import { toast } from "@/lib/toast"
+import { toast } from "@/lib/toast";
 
 const cardVariants: Variants = {
   hidden: { opacity: 0, y: 20 },
@@ -71,6 +72,7 @@ export default function Budgets() {
   );
 
   const [showOverlapConfirm, setShowOverlapConfirm] = useState(false);
+  const [submitting, setSubmitting] = useState(false); // 新增防重复提交的 loading 状态
 
   // 监听按月/按年切换，自动重置日期
   useEffect(() => {
@@ -118,6 +120,7 @@ export default function Budgets() {
 
   const handleCreateSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setSubmitting(true);
     const payload = {
       category_id: Number(categoryId),
       amount: Math.round(Number(amount) * 100),
@@ -141,10 +144,13 @@ export default function Budgets() {
       } else {
         toast.error(err.message);
       }
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleOverlapConfirm = async () => {
+    setSubmitting(true);
     const existing = budgets.find(
       (b) =>
         b.category_id === Number(categoryId) &&
@@ -172,16 +178,21 @@ export default function Budgets() {
     } catch (err: any) {
       toast.error(err.message);
       setShowOverlapConfirm(false);
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleDelete = async (id: number) => {
+    setSubmitting(true);
     try {
       await apiFetch(`/budgets/${id}`, { method: "DELETE" });
       toast.success(`预算已删除`);
       loadData();
     } catch (err: any) {
       toast.error(err.message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -196,6 +207,7 @@ export default function Budgets() {
           <Dialog
             open={open}
             onOpenChange={(val) => {
+              if (submitting) return; // 阻止 loading 时关闭弹窗
               setOpen(val);
               if (!val) resetForm();
             }}
@@ -302,8 +314,19 @@ export default function Budgets() {
                     className="rounded-xl bg-background/50"
                   />
                 </div>
-                <Button type="submit" className="w-full rounded-xl mt-4">
-                  保存预算
+                <Button
+                  type="submit"
+                  className="w-full rounded-xl mt-4"
+                  disabled={submitting}
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />{" "}
+                      保存中...
+                    </>
+                  ) : (
+                    "保存预算"
+                  )}
                 </Button>
               </form>
             </DialogContent>
@@ -311,7 +334,10 @@ export default function Budgets() {
 
           <AlertDialog
             open={showOverlapConfirm}
-            onOpenChange={setShowOverlapConfirm}
+            onOpenChange={(val) => {
+              if (submitting) return;
+              setShowOverlapConfirm(val)
+            }}
           >
             <AlertDialogContent className="rounded-3xl">
               <AlertDialogHeader>
@@ -329,9 +355,17 @@ export default function Budgets() {
                 </AlertDialogCancel>
                 <AlertDialogAction
                   onClick={handleOverlapConfirm}
+                  disabled={submitting}
                   className="rounded-xl"
                 >
-                  确认覆盖
+                  {submitting ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />{" "}
+                      覆盖中...
+                    </>
+                  ) : (
+                    "确认覆盖"
+                  )}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -394,9 +428,17 @@ export default function Budgets() {
                               </AlertDialogCancel>
                               <AlertDialogAction
                                 onClick={() => handleDelete(b.id)}
+                                disabled={submitting}
                                 className="rounded-xl bg-rose-500 hover:bg-rose-600 text-white"
                               >
-                                确认删除
+                                {submitting ? (
+                                  <>
+                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />{" "}
+                                    删除中...
+                                  </>
+                                ) : (
+                                  "确认删除"
+                                )}
                               </AlertDialogAction>
                             </AlertDialogFooter>
                           </AlertDialogContent>

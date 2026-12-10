@@ -22,6 +22,7 @@ import { apiFetch } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import {
   CheckIcon,
+  Loader2,
   PlusIcon,
   RefreshCwIcon,
   Trash2Icon,
@@ -29,7 +30,7 @@ import {
 } from "lucide-react";
 import { motion, type Variants } from "motion/react";
 import { useEffect, useState } from "react";
-import { toast } from "@/lib/toast"
+import { toast } from "@/lib/toast";
 
 const cardVariants: Variants = {
   hidden: { opacity: 0, y: 20 },
@@ -56,6 +57,8 @@ export default function Recurring() {
   const [nextTriggerAt, setNextTriggerAt] = useState(
     new Date().toISOString().split("T")[0],
   );
+
+  const [submitting, setSubmitting] = useState(false);
 
   const loadData = () => {
     setLoading(true);
@@ -86,6 +89,7 @@ export default function Recurring() {
 
   const handleCreate = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setSubmitting(true);
     try {
       await apiFetch("/recurring-rules", {
         method: "POST",
@@ -105,20 +109,26 @@ export default function Recurring() {
       loadData();
     } catch (err: any) {
       toast.error(err.message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleDeleteRule = async (id: number) => {
+    setSubmitting(true);
     try {
       await apiFetch(`/recurring-rules/${id}`, { method: "DELETE" });
       toast.success(`规则已删除`);
       loadData();
     } catch (err: any) {
       toast.error(err.message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handlePending = async (item: any, action: "confirmed" | "skipped") => {
+    setSubmitting(true);
     try {
       if (action === "confirmed") {
         // 确认入账时，帮用户生成一笔真实流水
@@ -143,6 +153,8 @@ export default function Recurring() {
       loadData();
     } catch (err: any) {
       toast.error(err.message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -152,7 +164,13 @@ export default function Recurring() {
       <div className="space-y-6 pb-10">
         <div className="flex justify-between items-center">
           <h2 className="text-3xl font-extrabold tracking-tight">周期记账</h2>
-          <Dialog open={open} onOpenChange={setOpen}>
+          <Dialog
+            open={open}
+            onOpenChange={(val) => {
+              if (submitting) return;
+              setOpen(val);
+            }}
+          >
             <DialogTrigger
               className={cn(
                 buttonVariants(),
@@ -276,8 +294,19 @@ export default function Recurring() {
                   </div>
                 </div>
 
-                <Button type="submit" className="w-full rounded-xl mt-4">
-                  保存规则
+                <Button
+                  type="submit"
+                  className="w-full rounded-xl mt-4"
+                  disabled={submitting}
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />{" "}
+                      保存中...
+                    </>
+                  ) : (
+                    "保存规则"
+                  )}
                 </Button>
               </form>
             </DialogContent>
@@ -311,17 +340,27 @@ export default function Recurring() {
                       variant="outline"
                       className="rounded-full"
                       onClick={() => handlePending(p, "skipped")}
+                      disabled={submitting}
                     >
-                      <XIcon className="h-4 w-4 mr-1" />
-                      忽略
+                      {submitting ? (
+                        <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                      ) : (
+                        <XIcon className="h-4 w-4 mr-1" />
+                      )}
+                      {submitting ? "处理中" : "忽略"}
                     </Button>
                     <Button
                       size="sm"
                       className="rounded-full shadow-md shadow-primary/20"
                       onClick={() => handlePending(p, "confirmed")}
+                      disabled={submitting}
                     >
-                      <CheckIcon className="h-4 w-4 mr-1" />
-                      确认入账
+                      {submitting ? (
+                        <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                      ) : (
+                        <CheckIcon className="h-4 w-4 mr-1" />
+                      )}
+                      {submitting ? "处理中" : "确认入账"}
                     </Button>
                   </div>
                 </Alert>
@@ -360,9 +399,10 @@ export default function Recurring() {
                         variant="ghost"
                         size="icon"
                         onClick={() => handleDeleteRule(rule.id)}
+                        disabled={submitting}
                         className="h-8 w-8 text-muted-foreground hover:text-rose-500 opacity-0 group-hover:opacity-100 transition-all"
                       >
-                        <Trash2Icon className="h-4 w-4" />
+                        {submitting ? <Loader2 className="h-4 w-4 mr-1 animate-spin"/> : <Trash2Icon className="h-4 w-4" />}
                       </Button>
                     </div>
                   </CardHeader>
