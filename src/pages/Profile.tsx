@@ -1,0 +1,199 @@
+import Layout from "@/components/Layout";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { apiFetch } from "@/lib/api";
+import { toast } from "@/lib/toast";
+import { useAuthStore } from "@/store/auth";
+import { KeyRound, Loader2, ShieldCheck, UserCircle } from "lucide-react";
+import { motion } from "motion/react";
+import { useState } from "react";
+
+export default function Profile() {
+  const { nickname, setAuth, token, permissions } = useAuthStore();
+  const [newNickname, setNewNickname] = useState(nickname || "");
+  const [oldPassword, setOldPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+
+  const [loadingProfile, setLoadingProfile] = useState(false);
+  const [loadingPassword, setLoadingPassword] = useState(false);
+
+  const isAdmin = permissions.includes("org:manage"); // 借用之前预留的 org:manage 作为管理员标志
+
+  const handleUpdateProfile = async (e: React.SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setLoadingProfile(true);
+    try {
+      await apiFetch("/me/profile", {
+        method: "PUT",
+        body: JSON.stringify({ nickname: newNickname }),
+      });
+      toast.success("昵称修改成功");
+      // 更新本地状态
+      setAuth(token!, newNickname, permissions);
+    } catch (err: any) {
+      toast.error(err.message);
+    } finally {
+      setLoadingProfile(false);
+    }
+  };
+
+  const handleUpdatePassword = async (
+    e: React.SubmitEvent<HTMLFormElement>,
+  ) => {
+    e.preventDefault();
+    setLoadingPassword(true);
+    try {
+      await apiFetch("/me/password", {
+        method: "PUT",
+        body: JSON.stringify({
+          old_password: oldPassword,
+          new_password: newPassword,
+        }),
+      });
+      toast.success("密码修改成功，下次请用新密码登录");
+      setOldPassword("");
+      setNewPassword("");
+    } catch (err: any) {
+      toast.error(err.message);
+    } finally {
+      setLoadingPassword(false);
+    }
+  };
+
+  return (
+    <Layout>
+      <div className="max-w-3xl mx-auto space-y-6  pb-10">
+        <h2 className="text-3xl font-extrabold tracking-tight">个人中心</h2>
+        {/* 身份卡片 */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+        >
+          <Card className="glass-card rounded-3xl border-white/10 overflow-hidden relative">
+            <div className="absolute top-0 right-0 p-8 opacity-10 text-primary transform scale-[4]">
+              <UserCircle />
+            </div>
+            <CardContent className="p-8 flex items-center space-x-6 relative z-10">
+              <div className="w-20 h-20 rounded-full bg-gradient-to-tr from-primary/30 to-pink-400/30 flex items-center justify-center text-3xl shadow-inner border border-white/20">
+                🐱
+              </div>
+              <div>
+                <h3 className="text-2xl font-bold">{nickname}</h3>
+                <div className="flex items-center mt-2 text-sm text-primary bg-primary/10 px-3 py-1 rounded-full w-fit">
+                  <ShieldCheck className="h-4 w-4 mr-1" />
+                  {isAdmin ? "超级管理员" : "普通用户"}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+
+        <div className="grid gap-6 md:grid-cols-2">
+          {/* 修改昵称 */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+          >
+            <Card className="glass-card rounded-3xl h-full">
+              <CardHeader>
+                <CardTitle>修改昵称</CardTitle>
+                <CardDescription>在这里换个好听的名字</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleUpdateProfile} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label>新昵称</Label>
+                    <Input
+                      value={newNickname}
+                      onChange={(e) => setNewNickname(e.target.value)}
+                      required
+                      className="rounded-xl bg-background/50"
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    className="w-full rounded-xl"
+                    disabled={loadingProfile}
+                  >
+                    {loadingProfile ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        保存中...
+                      </>
+                    ) : (
+                      "保存修改"
+                    )}
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+          </motion.div>
+
+          {/* 修改密码 */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+          >
+            <Card className="glass-card rounded-3xl h-full">
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <KeyRound className="h-5 w-5 mr-2 text-primary" />
+                  修改密码
+                </CardTitle>
+                <CardDescription>定期修改密码保护账户安全</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleUpdatePassword} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label>当前密码</Label>
+                    <Input
+                      type="password"
+                      value={oldPassword}
+                      onChange={(e) => setOldPassword(e.target.value)}
+                      required
+                      className="rounded-xl bg-background/50"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>新密码</Label>
+                    <Input
+                      type="password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      required
+                      className="rounded-xl bg-background/50"
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    className="w-full rounded-xl"
+                    disabled={loadingPassword}
+                  >
+                    {loadingPassword ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        更新中...
+                      </>
+                    ) : (
+                      "确认修改"
+                    )}
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+          </motion.div>
+        </div>
+      </div>
+    </Layout>
+  );
+}

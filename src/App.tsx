@@ -7,6 +7,7 @@ import Budgets from "./pages/Budgets";
 import Recurring from "./pages/Recurring";
 import Accounts from "./pages/Accounts";
 import Categories from "./pages/Categories";
+import Profile from "./pages/Profile";
 
 // 简单的路由守卫
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -81,6 +82,14 @@ function App() {
           element={
             <ProtectedRoute>
               <Categories />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute>
+              <Profile />
             </ProtectedRoute>
           }
         />
