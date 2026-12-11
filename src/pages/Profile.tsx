@@ -14,7 +14,7 @@ import { toast } from "@/lib/toast";
 import { useAuthStore } from "@/store/auth";
 import { KeyRound, Loader2, ShieldCheck, UserCircle } from "lucide-react";
 import { motion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function Profile() {
   const { nickname, setAuth, token, permissions } = useAuthStore();
@@ -25,7 +25,23 @@ export default function Profile() {
   const [loadingProfile, setLoadingProfile] = useState(false);
   const [loadingPassword, setLoadingPassword] = useState(false);
 
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+
   const isAdmin = permissions.includes("org:manage"); // 借用之前预留的 org:manage 作为管理员标志
+
+  // 在 useEffect 里（或者从 useAuthStore 里）初始化 avatarUrl
+  useEffect(() => {
+    // 拉取用户信息（如果你的 store 里没存头像，这里请求一下）
+    apiFetch<any>("/me").then((res) => {
+      if (res.avatar && res.avatar.Valid) {
+        // 注意 sqlc 生成的 nullable 字段结构
+        setAvatarUrl(res.avatar.String);
+      } else if (typeof res.avatar === "string") {
+        setAvatarUrl(res.avatar);
+      }
+    });
+  }, []);
 
   const handleUpdateProfile = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -68,6 +84,34 @@ export default function Profile() {
     }
   };
 
+  const handleUploadAvatar = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const formData = new FormData();
+    formData.append("avatar", file);
+    setUploading(true);
+    try {
+      const baseUrl =
+        import.meta.env.VITE_API_BASE_URL || "http://localhost:8081/api/v1";
+      const res = await fetch(`${baseUrl}/me/avatar`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        body: formData, // 注意这里不需要手动设 Content-Type，fetch 会自动带 boundary
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+
+      setAvatarUrl(data.avatar_url);
+      toast.success("头像更新成功");
+    } catch (err: any) {
+      toast.error(err.message);
+    } finally {
+      setUploading(false);
+    }
+  };
+
   return (
     <Layout>
       <div className="max-w-3xl mx-auto space-y-6  pb-10">
@@ -82,8 +126,33 @@ export default function Profile() {
               <UserCircle />
             </div>
             <CardContent className="p-8 flex items-center space-x-6 relative z-10">
-              <div className="w-20 h-20 rounded-full bg-gradient-to-tr from-primary/30 to-pink-400/30 flex items-center justify-center text-3xl shadow-inner border border-white/20">
-                🐱
+              <div className="relative w-24 h-24 rounded-full group cursor-pointer overflow-hidden border-2 border-white/20 shadow-md">
+                {avatarUrl ? (
+                  <img
+                    src={avatarUrl}
+                    alt="avatar"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-primary/20 flex items-center justify-center text-4xl">
+                    🐱
+                  </div>
+                )}
+                {/* 悬浮遮罩 */}
+                <label className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+                  {uploading ? (
+                    <Loader2 className="h-6 w-6 text-white animate-spin" />
+                  ) : (
+                    <span className="text-white text-xs">更换</span>
+                  )}
+                  <input
+                    type="file"
+                    className="hidden"
+                    accept="image/*"
+                    onChange={handleUploadAvatar}
+                    disabled={uploading}
+                  />
+                </label>
               </div>
               <div>
                 <h3 className="text-2xl font-bold">{nickname}</h3>
