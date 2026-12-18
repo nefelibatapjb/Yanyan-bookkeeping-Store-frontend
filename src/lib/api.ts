@@ -6,10 +6,16 @@ export async function apiFetch<T>(
   options: RequestInit = {},
 ): Promise<T> {
   const token = localStorage.getItem("token");
+  const ledgerId = localStorage.getItem("current_ledger_id") || '';
+
   const headers = new Headers(options.headers || {});
   headers.set("Content-Type", "application/json");
   if (token) {
     headers.append("Authorization", `Bearer ${token}`);
+  }
+
+  if (ledgerId) {
+    headers.set('X-Ledger-ID', ledgerId) // 关键：自动携带账本ID
   }
 
   const response = await fetch(`${BASE_URL}${path}`, {

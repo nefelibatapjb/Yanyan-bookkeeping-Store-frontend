@@ -15,6 +15,8 @@ import {
   Tags,
   UserCircle,
   IdCardLanyard,
+  BookOpen,
+  Users,
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -28,6 +30,18 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { useEffect } from "react";
+import { apiFetch } from "@/lib/api";
+import { toast } from "@/lib/toast";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import LedgerSwitchingOverlay from "./LedgerSwitchingOverlay";
+// import LedgerMembersModal from "./LedgerMembersModal";
 
 export default function Layout({
   children,
@@ -41,6 +55,38 @@ export default function Layout({
   const navigate = useNavigate();
   const location = useLocation();
   const { theme, setTheme } = useTheme();
+
+  const {
+    currentLedgerId,
+    ledgers,
+    setLedgers,
+    setCurrentLedger,
+    setSwitchingLedger,
+  } = useAuthStore();
+
+  useEffect(() => {
+    // 登录后自动加载账本列表
+    apiFetch<any[]>("/ledgers")
+      .then((data) => {
+        setLedgers(data);
+      })
+      .catch((err: any) => {
+        toast.error(err.message);
+      });
+  }, []);
+
+  const handleLedgerChange = (val: string) => {
+    const newId = Number(val);
+    if (newId === currentLedgerId) return;
+
+    setSwitchingLedger(true);
+    setCurrentLedger(newId);
+
+    // 通知当前页面重新拉取数据
+    // 这里为了确保所有子页面都能响应，我们直接利用 onRefresh 如果传了的话
+    // 更好的方式是派发自定义事件
+    window.dispatchEvent(new CustomEvent("ledger-changed"));
+  };
 
   const executeLogout = () => {
     logout();
@@ -116,11 +162,61 @@ export default function Layout({
           </div>
 
           <div className="flex items-center space-x-3">
+            <div className="relative">
+              <Select
+                value={currentLedgerId?.toString() || ""}
+                onValueChange={(val) => handleLedgerChange(val || "")}
+              >
+                <SelectTrigger className="w-[220px] rounded-full bg-white/60 dark:bg-slate-800/60 backdrop-blur-xl border border-white/40 shadow-sm hover:shadow-md transition-all px-4 h-10">
+                  <div className="flex items-center space-x-2 truncate w-full">
+                    {ledgers.find((l) => l.id === currentLedgerId)?.type ===
+                    "personal" ? (
+                      <BookOpen className="h-4 w-4 text-primary shrink-0" />
+                    ) : (
+                      <Users className="h-4 w-4 text-pink-500 shrink-0" />
+                    )}
+                    <SelectValue
+                      placeholder="选择账本"
+                      className="truncate font-medium"
+                    >
+                      {ledgers.find((l) => l.id === currentLedgerId)?.name ||
+                        "账本"}
+                    </SelectValue>
+                  </div>
+                </SelectTrigger>
+                <SelectContent className="rounded-2xl glass-card border-white/20 p-2 min-w-[220px]">
+                  {ledgers.map((l) => (
+                    <SelectItem
+                      key={l.id}
+                      value={l.id.toString()}
+                      className="rounded-xl cursor-pointer pr-2"
+                    >
+                      <div className="flex items-center space-x-2 whitespace-nowrap">
+                        {l.type === "personal" ? (
+                          <BookOpen className="h-4 w-4 text-primary shrink-0" />
+                        ) : (
+                          <Users className="h-4 w-4 text-pink-500 shrink-0" />
+                        )}
+                        <span className="flex-1">{l.name}</span>
+                        {l.role === "owner" && (
+                          <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full shrink-0">
+                            主
+                          </span>
+                        )}
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {/* <LedgerMembersModal /> */}
             <Button
               variant="secondary"
               size="icon"
               className="rounded-full w-10 h-10 bg-background/50 backdrop-blur border border-white/10 hover:bg-background/80 hover:rotate-360 hover:scale-125 text-fuchsia-500 dark:text-[rgb(24_187_9)] transition-all"
-              onClick={() => {navigate("/profile");}}
+              onClick={() => {
+                navigate("/profile");
+              }}
             >
               <IdCardLanyard className="h-5 w-5 rotate-0 scale-100 transition-all" />
             </Button>
@@ -182,6 +278,8 @@ export default function Layout({
           </div>
         </div>
       </main>
+
+      <LedgerSwitchingOverlay />
     </div>
   );
 }

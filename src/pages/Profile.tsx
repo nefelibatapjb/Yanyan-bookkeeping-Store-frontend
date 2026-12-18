@@ -33,15 +33,19 @@ export default function Profile() {
   // 在 useEffect 里（或者从 useAuthStore 里）初始化 avatarUrl
   useEffect(() => {
     // 拉取用户信息（如果你的 store 里没存头像，这里请求一下）
-    apiFetch<any>("/me").then((res) => {
-      if (res.avatar && res.avatar.Valid) {
-        // 注意 sqlc 生成的 nullable 字段结构
-        setAvatarUrl(res.avatar.String);
-      } else if (typeof res.avatar === "string") {
-        setAvatarUrl(res.avatar);
-      }
-    });
-  }, []);
+    apiFetch<any>("/me")
+      .then((res) => {
+        if (res.avatar && res.avatar.Valid) {
+          // 注意 sqlc 生成的 nullable 字段结构
+          setAvatarUrl(res.avatar.String);
+        } else if (typeof res.avatar === "string") {
+          setAvatarUrl(res.avatar);
+        }
+      })
+      .catch((err: any) => {
+        toast.error(err.message);
+      });
+  }, []); // 只执行一次，不需要监听 ledger-changed
 
   const handleUpdateProfile = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();

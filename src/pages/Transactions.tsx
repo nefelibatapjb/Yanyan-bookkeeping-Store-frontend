@@ -45,6 +45,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useAuthStore } from "@/store/auth";
 
 export default function Transactions() {
   const [data, setData] = useState<any[]>([]);
@@ -75,7 +76,7 @@ export default function Transactions() {
   useEffect(() => {
     apiFetch<any[]>("/tags")
       .then((res) => setTags(res))
-      .catch((err) => console.error("加载标签失败", err));
+      .catch((err:any) => toast.error(err.message));
   }, []);
 
   // 修改 loadData，带上 tag_id 参数
@@ -92,12 +93,18 @@ export default function Transactions() {
         setTotal(res.total);
       })
       .catch((err) => toast.error(err.message))
-      .finally(() => setLoading(false));
+      .finally(() => {
+        setLoading(false);
+        useAuthStore.getState().setSwitchingLedger(false);
+      });
   };
 
-  // 监听 selectedTag 的变化，重新加载数据
+  // 监听 selectedTag 的变化，重新加载数据 + 监听账本切换
   useEffect(() => {
     loadData();
+    const handler = () => loadData();
+    window.addEventListener("ledger-changed", handler);
+    return () => window.removeEventListener("ledger-changed", handler);
   }, [page, fromDate, toDate, selectedTag]);
 
   const handleDelete = async (id: number) => {
@@ -155,6 +162,7 @@ export default function Transactions() {
 
   const handleExport = () => {
     const token = localStorage.getItem("token");
+    const ledgerId = localStorage.getItem("current_ledger_id") || "";
     const baseUrl =
       import.meta.env.VITE_API_BASE_URL || "http://localhost:8081/api/v1";
 
@@ -163,6 +171,7 @@ export default function Transactions() {
     fetch(`${baseUrl}/transactions/export?from=${fromDate}&to=${toDate}`, {
       headers: {
         Authorization: `Bearer ${token}`,
+        "X-Ledger-ID": ledgerId,
       },
     })
       .then((res) => {

@@ -8,6 +8,7 @@ import Recurring from "./pages/Recurring";
 import Accounts from "./pages/Accounts";
 import Categories from "./pages/Categories";
 import Profile from "./pages/Profile";
+import Invite from "./pages/Invite";
 
 // 简单的路由守卫
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -37,6 +38,7 @@ function App() {
       />
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/invite" element={<Invite />} />
         <Route
           path="/"
           element={

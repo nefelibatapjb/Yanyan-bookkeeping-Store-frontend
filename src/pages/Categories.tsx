@@ -99,11 +99,14 @@ export default function Categories() {
     apiFetch<any[]>("/categories")
       .then((res) => setCategories(res))
       .catch((err) => toast.error(err.message))
-      .finally(() => setLoading(false));
+      .finally(() => {setLoading(false); useAuthStore.getState().setSwitchingLedger(false)});
   };
 
   useEffect(() => {
     loadData();
+    const handler = () => loadData();
+    window.addEventListener("ledger-changed", handler);
+    return () => window.removeEventListener("ledger-changed", handler);
   }, []);
 
   const handleCreate = async (e: React.SubmitEvent) => {

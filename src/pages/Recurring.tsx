@@ -31,6 +31,7 @@ import {
 import { motion, type Variants } from "motion/react";
 import { useEffect, useState } from "react";
 import { toast } from "@/lib/toast";
+import { useAuthStore } from "@/store/auth";
 
 const cardVariants: Variants = {
   hidden: { opacity: 0, y: 20 },
@@ -80,11 +81,17 @@ export default function Recurring() {
           setCategoryId(catData[0].id.toString());
       })
       .catch((err) => toast.error(err.message))
-      .finally(() => setLoading(false));
+      .finally(() => {
+        setLoading(false);
+        useAuthStore.getState().setSwitchingLedger(false);
+      });
   };
 
   useEffect(() => {
     loadData();
+    const handler = () => loadData();
+    window.addEventListener("ledger-changed", handler);
+    return () => window.removeEventListener("ledger-changed", handler);
   }, []);
 
   const handleCreate = async (e: React.SubmitEvent<HTMLFormElement>) => {
@@ -184,7 +191,7 @@ export default function Recurring() {
                 <DialogTitle>设定周期规则</DialogTitle>
               </DialogHeader>
               <form onSubmit={handleCreate} className="space-y-4 pt-4">
-                <div className="grid grid-cols-2 gap2">
+                <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-2">
                     <Label>账户</Label>
                     <Select
@@ -270,7 +277,7 @@ export default function Recurring() {
                   </div>
                 </div>
 
-                <div className="gird grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-2">
                     <div className="space-y-2">
                       <Label>首次触发日期</Label>
@@ -402,7 +409,11 @@ export default function Recurring() {
                         disabled={submitting}
                         className="h-8 w-8 text-muted-foreground hover:text-rose-500 opacity-0 group-hover:opacity-100 transition-all"
                       >
-                        {submitting ? <Loader2 className="h-4 w-4 mr-1 animate-spin"/> : <Trash2Icon className="h-4 w-4" />}
+                        {submitting ? (
+                          <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                        ) : (
+                          <Trash2Icon className="h-4 w-4" />
+                        )}
                       </Button>
                     </div>
                   </CardHeader>

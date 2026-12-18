@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuthStore } from "@/store/auth";
@@ -7,8 +7,12 @@ import { motion } from "motion/react";
 import { Cat, Mail, Lock, User } from "lucide-react";
 
 export default function Login() {
+  const [searchParams] = useSearchParams();
+  const redirect = searchParams.get("redirect");
+  const emailFromUrl = searchParams.get("email");
+
   const [isLogin, setIsLogin] = useState(true);
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(emailFromUrl || "");
   const [password, setPassword] = useState("");
   const [nickname, setNickname] = useState("");
   const [error, setError] = useState("");
@@ -41,7 +45,7 @@ export default function Login() {
         });
         const me = await meRes.json();
         setAuth(data.token, me.nickname, me.permissions);
-        navigate("/");
+        navigate(redirect || "/");
       } else {
         // 注册成功，自动切换到登录状态，邮箱保留，密码清空，昵称清空
         setIsLogin(true);

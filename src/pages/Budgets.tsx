@@ -41,6 +41,7 @@ import {
 import { motion, type Variants } from "motion/react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/lib/toast";
+import { useAuthStore } from "@/store/auth";
 
 const cardVariants: Variants = {
   hidden: { opacity: 0, y: 20 },
@@ -105,11 +106,17 @@ export default function Budgets() {
           setCategoryId(catsData[0].id.toString());
       })
       .catch((err) => toast.error(err.message))
-      .finally(() => setLoading(false));
+      .finally(() => {
+        setLoading(false);
+        useAuthStore.getState().setSwitchingLedger(false);
+      });
   };
 
   useEffect(() => {
     loadData();
+    const handler = () => loadData();
+    window.addEventListener("ledger-changed", handler);
+    return () => window.removeEventListener("ledger-changed", handler);
   }, []);
 
   // 重置表单
@@ -336,7 +343,7 @@ export default function Budgets() {
             open={showOverlapConfirm}
             onOpenChange={(val) => {
               if (submitting) return;
-              setShowOverlapConfirm(val)
+              setShowOverlapConfirm(val);
             }}
           >
             <AlertDialogContent className="rounded-3xl">

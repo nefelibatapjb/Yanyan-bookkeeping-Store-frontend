@@ -40,6 +40,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { useAuthStore } from "@/store/auth";
 
 // 更柔和的马卡龙色系
 const COLORS = [
@@ -102,11 +103,17 @@ export default function Dashboard() {
         setRecentTxs(txData.data || []);
       })
       .catch((err) => toast.error(err.message))
-      .finally(() => setLoading(false));
+      .finally(() => {
+        setLoading(false);
+        useAuthStore.getState().setSwitchingLedger(false);
+      });
   };
 
   useEffect(() => {
-    loadData();
+    loadData(); // 加上这行初始加载
+    const handler = () => loadData();
+    window.addEventListener("ledger-changed", handler);
+    return () => window.removeEventListener("ledger-changed", handler);
   }, [selectedAccount, selectedMonth]);
 
   if (loading && !stats)

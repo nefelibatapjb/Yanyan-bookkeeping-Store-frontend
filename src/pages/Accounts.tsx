@@ -31,7 +31,7 @@ import {
 import { apiFetch } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import { useAuthStore } from "@/store/auth";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import {
   Banknote,
   CreditCard,
@@ -81,11 +81,17 @@ export default function Accounts() {
     apiFetch<any[]>("/accounts")
       .then((res) => setAccounts(res))
       .catch((err) => toast.error(err.message))
-      .finally(() => setLoading(false));
+      .finally(() => {
+        setLoading(false);
+        useAuthStore.getState().setSwitchingLedger(false);
+      });
   };
 
   useEffect(() => {
     loadData();
+    const handler = () => loadData();
+    window.addEventListener("ledger-changed", handler);
+    return () => window.removeEventListener("ledger-changed", handler);
   }, []);
 
   const handleCreate = async (e: React.SubmitEvent) => {
