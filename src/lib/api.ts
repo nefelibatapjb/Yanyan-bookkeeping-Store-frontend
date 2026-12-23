@@ -18,6 +18,12 @@ export async function apiFetch<T>(
     headers.set('X-Ledger-ID', ledgerId) // 关键：自动携带账本ID
   }
 
+  // 对写操作自动生成幂等 Key
+  const method = (options.method || 'GET').toUpperCase()
+  if (method === 'POST' && !headers.has('Idempotency-Key')) {
+    headers.set('Idempotency-Key', crypto.randomUUID())
+  }
+
   const response = await fetch(`${BASE_URL}${path}`, {
     ...options,
     headers,
